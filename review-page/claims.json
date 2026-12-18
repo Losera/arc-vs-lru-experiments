@@ -1,0 +1,203 @@
+[
+ {
+  "id": "requests",
+  "label": "S1 requests",
+  "py": "json('Worked/measured/s1-run.json')['requests']",
+  "expect": "3995316"
+ },
+ {
+  "id": "distinct",
+  "label": "S1 distinct pages",
+  "py": "json('Worked/measured/s1-run.json')['distinct']",
+  "expect": "1309698"
+ },
+ {
+  "id": "sha_ok",
+  "label": "Pinned S1 checksum recorded",
+  "py": "json('Worked/measured/s1-run.json')['sha256'][:12]",
+  "expect": "33f788b6ea8c"
+ },
+ {
+  "id": "windows",
+  "label": "Windows per run",
+  "py": "len(rows(csv('Worked/measured/s1-windows.csv'), policy='LRU', capacity='524288'))",
+  "expect": "40"
+ },
+ {
+  "id": "window_rows",
+  "label": "S1 window rows",
+  "py": "len(csv('Worked/measured/s1-windows.csv'))",
+  "expect": "880"
+ },
+ {
+  "id": "lru_hits",
+  "label": "LRU hits, 524,288 pages",
+  "py": "num(one(csv('Worked/measured/s1-summary.csv'), policy='LRU', capacity='524288')['hits'])",
+  "expect": "947330"
+ },
+ {
+  "id": "int_hits",
+  "label": "Integer ARC hits",
+  "py": "num(one(csv('Worked/measured/s1-summary.csv'), policy='Integer', capacity='524288')['hits'])",
+  "expect": "1326566"
+ },
+ {
+  "id": "frac_hits",
+  "label": "Fractional ARC hits",
+  "py": "num(one(csv('Worked/measured/s1-summary.csv'), policy='Fractional', capacity='524288')['hits'])",
+  "expect": "1335588"
+ },
+ {
+  "id": "fz_hits",
+  "label": "Fixed-zero ARC hits",
+  "py": "num(one(csv('Worked/measured/s1-summary.csv'), policy='Fixed0', capacity='524288')['hits'])",
+  "expect": "1371602"
+ },
+ {
+  "id": "lru_rate",
+  "label": "LRU hit rate %",
+  "py": "round(100*num(one(csv('Worked/measured/s1-summary.csv'), policy='LRU', capacity='524288')['hits'])/3995316, 2)",
+  "expect": "23.71"
+ },
+ {
+  "id": "int_rate",
+  "label": "Integer ARC hit rate %",
+  "py": "round(100*num(one(csv('Worked/measured/s1-summary.csv'), policy='Integer', capacity='524288')['hits'])/3995316, 2)",
+  "expect": "33.2"
+ },
+ {
+  "id": "frac_rate",
+  "label": "Fractional ARC hit rate %",
+  "py": "round(100*num(one(csv('Worked/measured/s1-summary.csv'), policy='Fractional', capacity='524288')['hits'])/3995316, 2)",
+  "expect": "33.43"
+ },
+ {
+  "id": "fz_rate",
+  "label": "Fixed-zero hit rate %",
+  "py": "round(100*num(one(csv('Worked/measured/s1-summary.csv'), policy='Fixed0', capacity='524288')['hits'])/3995316, 2)",
+  "expect": "34.33"
+ },
+ {
+  "id": "gain",
+  "label": "Fractional minus integer hits",
+  "py": "num(one(csv('Worked/measured/s1-summary.csv'), policy='Fractional', capacity='524288')['hits']) - num(one(csv('Worked/measured/s1-summary.csv'), policy='Integer', capacity='524288')['hits'])",
+  "expect": "9022"
+ },
+ {
+  "id": "top3",
+  "label": "Gain inside windows 20-22",
+  "py": "sum(num(f['hits'])-num(i['hits']) for f, i in zip(rows(csv('Worked/measured/s1-windows.csv'), policy='Fractional', capacity='524288')[19:22], rows(csv('Worked/measured/s1-windows.csv'), policy='Integer', capacity='524288')[19:22]))",
+  "expect": "7118"
+ },
+ {
+  "id": "top3_share",
+  "label": "Share of gain in windows 20-22 %",
+  "py": "round(100*sum(num(f['hits'])-num(i['hits']) for f, i in zip(rows(csv('Worked/measured/s1-windows.csv'), policy='Fractional', capacity='524288')[19:22], rows(csv('Worked/measured/s1-windows.csv'), policy='Integer', capacity='524288')[19:22]))/(num(one(csv('Worked/measured/s1-summary.csv'), policy='Fractional', capacity='524288')['hits'])-num(one(csv('Worked/measured/s1-summary.csv'), policy='Integer', capacity='524288')['hits'])), 1)",
+  "expect": "78.9"
+ },
+ {
+  "id": "fz_gap",
+  "label": "Fixed-zero minus fractional hits",
+  "py": "num(one(csv('Worked/measured/s1-summary.csv'), policy='Fixed0', capacity='524288')['hits']) - num(one(csv('Worked/measured/s1-summary.csv'), policy='Fractional', capacity='524288')['hits'])",
+  "expect": "36014"
+ },
+ {
+  "id": "tie_caps",
+  "label": "Capacities where integer = fractional",
+  "py": "sum(1 for c in ['16','64','4096','16384','65536','262144','524288'] if one(csv('Worked/measured/s1-summary.csv'), policy='Integer', capacity=c)['hits'] == one(csv('Worked/measured/s1-summary.csv'), policy='Fractional', capacity=c)['hits'])",
+  "expect": "5"
+ },
+ {
+  "id": "paper_lru",
+  "label": "Paper Table VIII LRU % (citation, not data)",
+  "py": "23.71"
+ },
+ {
+  "id": "paper_arc",
+  "label": "Paper Table VIII ARC % (citation, not data)",
+  "py": "33.43"
+ },
+ {
+  "id": "paper_frc",
+  "label": "Paper Table VIII best offline FRC % (citation, not data)",
+  "py": "34.0"
+ },
+ {
+  "id": "scan_lru",
+  "label": "LRU misses on return, ordered, scan 5, cap 16",
+  "py": "num(one(csv('Worked/measured/summary.csv'), scenario='ordered', capacity='16', scan_length='5', policy='LRU')['pass1'])",
+  "expect": "12"
+ },
+ {
+  "id": "scan_arc",
+  "label": "ARC misses on return, ordered, scan 5, cap 16",
+  "py": "num(one(csv('Worked/measured/summary.csv'), scenario='ordered', capacity='16', scan_length='5', policy='ARC')['pass1'])",
+  "expect": "0"
+ },
+ {
+  "id": "scan_lru_kept",
+  "label": "Hot pages LRU kept after 5-page scan",
+  "py": "num(one(csv('Worked/measured/summary.csv'), scenario='ordered', capacity='16', scan_length='5', policy='LRU')['retained_before_post'])",
+  "expect": "11"
+ },
+ {
+  "id": "shuf_mean",
+  "label": "LRU mean misses, shuffled return, scan 5",
+  "py": "round(sum(num(r['pass1']) for r in rows(csv('Worked/measured/summary.csv'), scenario='shuffled', capacity='16', scan_length='5', policy='LRU'))/len(rows(csv('Worked/measured/summary.csv'), scenario='shuffled', capacity='16', scan_length='5', policy='LRU')), 1)",
+  "expect": "3.4"
+ },
+ {
+  "id": "shift_lru",
+  "label": "Switch, pass 2 misses LRU",
+  "py": "num(one(csv('Worked/measured/summary.csv'), scenario='shift', capacity='16', policy='LRU')['pass2'])",
+  "expect": "0"
+ },
+ {
+  "id": "shift_arc",
+  "label": "Switch, pass 2 misses ARC",
+  "py": "num(one(csv('Worked/measured/summary.csv'), scenario='shift', capacity='16', policy='ARC')['pass2'])",
+  "expect": "10"
+ },
+ {
+  "id": "shift_fz",
+  "label": "Switch, pass 2 misses fixed-zero",
+  "py": "num(one(csv('Worked/measured/summary.csv'), scenario='shift', capacity='16', policy='Fixed0')['pass2'])",
+  "expect": "12"
+ },
+ {
+  "id": "controlled_runs",
+  "label": "Controlled policy runs",
+  "py": "len(csv('Worked/measured/summary.csv'))",
+  "expect": "402"
+ },
+ {
+  "id": "baseline_rows",
+  "label": "Baseline records",
+  "py": "len(csv('Worked/measured/baseline.csv'))",
+  "expect": "48"
+ },
+ {
+  "id": "report_pages",
+  "label": "Report PDF pages",
+  "cmd": "pdfinfo 'CS375 - Adaptive Caching - Report.pdf' | awk '/^Pages/{print $2}'",
+  "expect": "6"
+ },
+ {
+  "id": "report_fonts",
+  "label": "Report fonts (embedded)",
+  "cmd": "pdffonts 'CS375 - Adaptive Caching - Report.pdf' | tail -n +3 | awk '{print $1\":\"$(NF-4)}' | sed 's/^[A-Z]*+//' | sort | tr '\\n' ' '",
+  "expect": "Arial-BoldMT:yes ArialMT:yes"
+ },
+ {
+  "id": "template_pages",
+  "label": "Writing template PDF pages",
+  "cmd": "pdfinfo 'CS375 - Adaptive Caching - Writing Template.pdf' | awk '/^Pages/{print $2}'",
+  "expect": "6"
+ },
+ {
+  "id": "difftest",
+  "label": "Page stepper vs cache.hpp (steps identical)",
+  "cmd": "d=$(mktemp -d) && c++ -std=c++17 -O1 -IWorked 'Visual Review/state_dump.cpp' -o $d/sd && node 'Visual Review/difftest.mjs' $d/sd Worked/precision.lis | grep -o '[0-9]* steps'",
+  "expect": "537476 steps"
+ }
+]

@@ -1,0 +1,22 @@
+mutant,description,killed_by_make_check,killed_by_difftest,killed_by_verify_props,first_failure
+m00_control,unmodified copy (control; must survive),survived,survived,survived, 
+m01_no_b2_tie,REPLACE: drop the B2 tie (x in B2 and |T1| == p -> evict from T1),killed,killed,survived,make check: ./test: nonempty T1 supplies victim at B2 tie | difftest: MISMATCH random0 c=5 Integer request 115 id=24 
+m02_integer_no_floor,Integer mode uses the unrounded ratio (Integer becomes Fractional),killed,killed,survived,make check: ./test: integer vs fractional decrease | difftest: MISMATCH fixture c=6 Integer request 16 id=2 
+m03_fractional_floor,Fractional mode rounds the ratio down (Fractional becomes Integer),killed,killed,survived,make check: ./test: integer vs fractional decrease | difftest: MISMATCH fixture c=6 Fractional request 16 id=2 
+m04_no_clamp,adaptation: no clamp of p to [0; c],killed,killed,killed,make check: ./test: target upper limit | difftest: MISMATCH random0 c=5 Integer request 47 id=3 
+m05_keep_b2_at_2c,case IV.B: do not delete B2's LRU when the directory holds 2c pages,killed,killed,killed,make check: ./test: ARC divergence at c=1 run=0 step=98 | difftest: MISMATCH random0 c=5 Integer request 36 id=13 
+m06_replace_ge,REPLACE: |T1| >= p instead of |T1| > p,killed,killed,survived,make check: ./test: ARC hand trace | difftest: MISMATCH fixture c=6 Integer request 14 id=7 
+m07_adapt_wrong_source,adaptation called with the other ghost list (wrong direction and ratio),killed,killed,killed,make check: ./test:  | difftest: Error: state_dump failed: 6 Integer 
+m08_step_no_min1,adaptation step without max(1; .),killed,killed,killed,make check: ./test: ARC hand state | difftest: MISMATCH fixture c=6 Integer request 12 id=1 
+m09_hit_no_promote,hit in T1 stays in T1 (no move to T2; refreshed in its own list),killed,killed,killed,make check: ./test: ARC hand state | difftest: MISMATCH fixture c=6 Integer request 4 id=2 
+m10_t1_full_via_replace,case IV.A with |T1| = c: demote through REPLACE (keeps a B1 ghost) instead of deleting T1's LRU. The literal 'evict from T2' is undefined here: T2 is empty when |T1| = c,killed,killed,killed,make check: ./test: ARC divergence at c=1 run=0 step=1 | difftest: MISMATCH random0 c=5 Integer request 5 id=0 
+m11_lru_no_splice,LRU: a hit does not move the page to MRU (LRU becomes FIFO),killed,killed,survived,make check: ./test: LRU order mismatch | difftest: MISMATCH fixture c=6 LRU request 5 id=10 
+m12_ghost_hit_counts_as_hit,a ghost (B1/B2) match is reported as a hit,killed,killed,killed,make check: ./test: ARC hand trace | difftest: MISMATCH fixture c=6 Integer request 12 id=1 
+m13_ghost_to_t1,a ghost match is re-inserted into T1 instead of T2,killed,killed,killed,make check: ./test: ARC hand state | difftest: MISMATCH fixture c=6 Integer request 12 id=1 
+m14_caseB_total_gt,case IV.B: total > c instead of total >= c,killed,killed,killed,make check: ./test: ARC hand state | difftest: MISMATCH fixture c=6 Integer request 8 id=11 
+m15_tie_on_b1,REPLACE tie applied on B1 matches instead of B2 matches,killed,killed,survived,make check: ./test: ARC hand trace | difftest: MISMATCH fixture c=6 Integer request 14 id=7 
+m16_lru_evict_mru,LRU: evict the most recently used page,killed,killed,survived,make check: ./test: LRU order mismatch | difftest: MISMATCH fixture c=6 LRU request 8 id=11 
+m17_p_sign_swap,adaptation: B1 match lowers p; B2 match raises it,killed,killed,killed,make check: ./test: ARC hand state | difftest: MISMATCH fixture c=6 Integer request 12 id=1 
+m18_tie_ge_equivalent,REPLACE tie written as |T1| >= p (expected EQUIVALENT: the > case is already taken by the first disjunct),survived,survived,survived, 
+m19_fixed_zero_adapts,FixedZero mode adapts p like Integer,killed,killed,killed,make check: ./test: ARC divergence at c=1 run=0 step=1059 | difftest: MISMATCH fixture c=6 FixedZero request 12 id=1 
+m20_p_floor_one,adaptation clamps p to [1; c] instead of [0; c],killed,killed,killed,make check: ./test: ARC hand state | difftest: MISMATCH fixture c=6 Fractional request 16 id=2 

@@ -1,0 +1,140 @@
+{
+  "arc_p_update": {
+    "b1_hit": "libCacheSim/cache/eviction/ARC.c:257-259: delta = MAX((double)|B2| / |B1|, 1); p = MIN(p + delta, c). |B1| still includes the requested ghost (removed at line 260-261, after the update)",
+    "b2_hit": "libCacheSim/cache/eviction/ARC.c:266-268: delta = MAX((double)|B1| / |B2|, 1); p = MAX(p - delta, 0)",
+    "p_type": "double (libCacheSim/cache/eviction/ARC.c:48 `double p;`); header comment libCacheSim/cache/eviction/ARC.c:6-9 says it was changed from int to float to match trauzti/cache ARC.py",
+    "replace": "libCacheSim/cache/eviction/ARC.c:531-543 (and the non-mutating twin 437-449): evict T1's LRU to B1 if (|T1| > 0 and (|T1| > p or (|T1| == p and x in B2))) or |T2| == 0, else T2's LRU to B2",
+    "rounding": "none: the ratio is an unrounded double division, i.e. our Fractional rule, not Integer"
+  },
+  "checks": {
+    "arc_equals_our_fractional_all_capacities": true,
+    "lru_equal_all_capacities": true,
+    "per_window_arc_equals_fractional_524288": true,
+    "per_window_lru_equal_524288": true,
+    "printed_ratios_consistent": true
+  },
+  "exact_hits_by_capacity": [
+    {
+      "capacity": 16,
+      "lcs_arc": 38,
+      "lcs_arc_minus_fractional": 0,
+      "lcs_arc_minus_integer": 0,
+      "lcs_belady": 6978,
+      "lcs_lru": 10,
+      "our_fractional": 38,
+      "our_integer": 38,
+      "our_lru": 10
+    },
+    {
+      "capacity": 64,
+      "lcs_arc": 305,
+      "lcs_arc_minus_fractional": 0,
+      "lcs_arc_minus_integer": 0,
+      "lcs_belady": 17455,
+      "lcs_lru": 74,
+      "our_fractional": 305,
+      "our_integer": 305,
+      "our_lru": 74
+    },
+    {
+      "capacity": 4096,
+      "lcs_arc": 13074,
+      "lcs_arc_minus_fractional": 0,
+      "lcs_arc_minus_integer": 0,
+      "lcs_belady": 167230,
+      "lcs_lru": 4156,
+      "our_fractional": 13074,
+      "our_integer": 13074,
+      "our_lru": 4156
+    },
+    {
+      "capacity": 16384,
+      "lcs_arc": 46841,
+      "lcs_arc_minus_fractional": 0,
+      "lcs_arc_minus_integer": 0,
+      "lcs_belady": 336593,
+      "lcs_lru": 15586,
+      "our_fractional": 46841,
+      "our_integer": 46841,
+      "our_lru": 15586
+    },
+    {
+      "capacity": 65536,
+      "lcs_arc": 178866,
+      "lcs_arc_minus_fractional": 0,
+      "lcs_arc_minus_integer": 5,
+      "lcs_belady": 724774,
+      "lcs_lru": 62182,
+      "our_fractional": 178866,
+      "our_integer": 178861,
+      "our_lru": 62182
+    },
+    {
+      "capacity": 262144,
+      "lcs_arc": 600600,
+      "lcs_arc_minus_fractional": 0,
+      "lcs_arc_minus_integer": 0,
+      "lcs_belady": 1697851,
+      "lcs_lru": 256872,
+      "our_fractional": 600600,
+      "our_integer": 600600,
+      "our_lru": 256872
+    },
+    {
+      "capacity": 524288,
+      "lcs_arc": 1335588,
+      "lcs_arc_minus_fractional": 0,
+      "lcs_arc_minus_integer": 9022,
+      "lcs_belady": 2357743,
+      "lcs_lru": 947330,
+      "our_fractional": 1335588,
+      "our_integer": 1326566,
+      "our_lru": 947330
+    }
+  ],
+  "libcachesim": {
+    "build": "cmake -G Ninja -B _build -DENABLE_TESTS=OFF -DCMAKE_BUILD_TYPE=Release; ninja -C _build cachesim traceConv",
+    "checkout": "~/.cache/arc-vs-lru/libCacheSim",
+    "commit": "7f5efb5930ddb339cb72cc51ec31687b5ad172b2",
+    "repository": "https://github.com/1a1a11a/libCacheSim"
+  },
+  "settings": "unit object size (--ignore-obj-size 1 / reader ignore_obj_size), no warmup, hashpower 24, cold start",
+  "stock_cachesim_at_524288": {
+    "ARC": {
+      "capacity": 524288,
+      "exact_miss_ratio": 0.6657115482,
+      "hits_implied_by_printed_ratio": 1335634,
+      "printed_agrees_with_exact": true,
+      "printed_miss_ratio": "0.6657",
+      "requests": 3995316
+    },
+    "Belady": {
+      "capacity": 524288,
+      "exact_miss_ratio": 0.4098732115,
+      "hits_implied_by_printed_ratio": 2357636,
+      "printed_agrees_with_exact": true,
+      "printed_miss_ratio": "0.4099",
+      "requests": 3995316
+    },
+    "LRU": {
+      "capacity": 524288,
+      "exact_miss_ratio": 0.762889844,
+      "hits_implied_by_printed_ratio": 947289,
+      "printed_agrees_with_exact": true,
+      "printed_miss_ratio": "0.7629",
+      "requests": 3995316
+    }
+  },
+  "structural_differences_from_fig4": [
+    "REPLACE has an extra disjunct `|T2| == 0` (libCacheSim/cache/eviction/ARC.c:441,535). Fig. 4 has none. With unit sizes it never changes the victim: REPLACE runs only with the cache full, and |T2| = 0 then means |T1| = c; a B1 hit is impossible (|T1|+|B1| <= c), and after a B2 hit p <= c-1 < |T1|, so T1 is chosen anyway.",
+    "Case IV.A tests |T1|+|B1|+size > c and |B1| > 0 (libCacheSim/cache/eviction/ARC.c:553-562,574-590) instead of |L1| = c and |T1| < c; identical for unit sizes.",
+    "Case IV.B deletes B2's LRU when total >= 2c and |B2| > 0 (libCacheSim/cache/eviction/ARC.c:594-601); REPLACE then runs whenever an eviction is needed, which cache_get_base triggers only when the cache is full (libCacheSim/cache/cache.c:321-325), not on total >= c. Identical for unit sizes because ghosts exist only after the cache first fills.",
+    "A ghost hit deletes the ghost entry (libCacheSim/cache/eviction/ARC.c:260-273), evicts via REPLACE (libCacheSim/cache/eviction/ARC.c:374-376) and inserts a fresh object at T2's MRU (libCacheSim/cache/eviction/ARC.c:321-330); Fig. 4 runs REPLACE and then moves x from B1/B2 to T2. Same resulting lists.",
+    "Size accounting is in bytes (obj_size + metadata); with --ignore-obj-size every size is 1 and obj_md_size is 0, so byte sizes equal page counts."
+  ],
+  "trace": {
+    "oracle": "traceConv S1.ids.txt txt --output-format=oracleGeneral --ignore-obj-size 1",
+    "oracle_sha256": "28cf23009ae44d5e68c409b5b4f30491100f290e4ecf1322ea2ddfc3f940a27c",
+    "txt": "S1 page ids, one per line (verify/out/scratch/S1.ids.txt)"
+  }
+}

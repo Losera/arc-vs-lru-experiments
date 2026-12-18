@@ -1,0 +1,8 @@
+capacity,stack_distance_hits,accepted_lru_hits,equal,windows_compared,window_mismatches
+16,10,10,True,40,0
+64,74,74,True,40,0
+4096,4156,4156,True,40,0
+16384,15586,15586,True,40,0
+65536,62182,62182,True,40,0
+262144,256872,256872,True,40,0
+524288,947330,947330,True,40,0

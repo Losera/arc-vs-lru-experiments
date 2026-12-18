@@ -1,0 +1,21 @@
+{
+  "url": "https://raw.githubusercontent.com/moka-rs/cache-trace/ef0a9de8cf0202a1f2fee186a0af497774b0f0a9/arc/S1.lis.zst",
+  "sha256": "33f788b6ea8cdd756e36a420c35ff620223c0d53dadab502e3bed765f2835c74",
+  "requests": 3995316,
+  "distinct": 1309698,
+  "window": 100000,
+  "capacities": [
+    16,
+    64,
+    4096,
+    16384,
+    65536,
+    262144,
+    524288
+  ],
+  "fixed_zero_capacity": 524288,
+  "cold_start": true,
+  "compiler": "g++ (GCC) 16.2.1 20260810",
+  "flags": "-std=c++17 -O2 -Wall -Wextra -Wpedantic",
+  "precision": "binary64, integer ratio in Integer mode, exact B2 tie comparison"
+}

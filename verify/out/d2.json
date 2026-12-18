@@ -1,0 +1,52 @@
+{
+  "agreement_by_capacity": {
+    "16": true,
+    "64": true,
+    "4096": true,
+    "16384": true,
+    "65536": true,
+    "262144": true,
+    "524288": true
+  },
+  "bounds_hold_all": true,
+  "ceiling_hit_ratio": 0.672192,
+  "ceiling_hits": 2685618,
+  "distinct": 1309698,
+  "hit_ratio_percent_at_524288": {
+    "Fixed0": 34.33,
+    "Fractional": 33.43,
+    "Integer": 33.2,
+    "LRU": 23.71,
+    "OPT": 59.01,
+    "ceiling": 67.22
+  },
+  "libcachesim_belady_hits": {
+    "16": 6978,
+    "64": 17455,
+    "4096": 167230,
+    "16384": 336593,
+    "65536": 724774,
+    "262144": 1697851,
+    "524288": 2357743
+  },
+  "libcachesim_belady_model": "demand paging: every miss is inserted and the resident page with the farthest next access is evicted (Belady.c find/insert/evict; max-heap on next_access_vtime)",
+  "opt_bypass_hits": {
+    "16": 7288,
+    "64": 17616,
+    "4096": 167248,
+    "16384": 336604,
+    "65536": 724778,
+    "262144": 1697854,
+    "524288": 2357744
+  },
+  "opt_demand_hits": {
+    "16": 6978,
+    "64": 17455,
+    "4096": 167230,
+    "16384": 336593,
+    "65536": 724774,
+    "262144": 1697851,
+    "524288": 2357743
+  },
+  "requests": 3995316
+}

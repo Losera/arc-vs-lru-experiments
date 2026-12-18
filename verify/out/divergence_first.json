@@ -1,0 +1,16 @@
+{
+  "capacity": 524288,
+  "requests": 3995316,
+  "index_base": "0-based request index; window is 1-based",
+  "hits_int": 1326566,
+  "hits_frac": 1335588,
+  "frac_only_hits": 9714,
+  "int_only_hits": 692,
+  "net_frac_minus_int": 9022,
+  "compulsory_misses": 1309698,
+  "noncompulsory_misses_int": 1359052,
+  "noncompulsory_misses_frac": 1350030,
+  "observer_anomalies": {"Integer": 0, "Fractional": 0},
+  "first_p_divergence": {"request": 1422648, "window": 15, "page": 119340472, "Integer": {"list_before": "B2", "hit": false, "p_before": 173114, "p_after": 172432, "T1": 173055, "T2": 351233, "B1": 350213, "B2": 513, "ghost_ratio_other_over_own": 682.67641325536067, "evicted_from": "T1"}, "Fractional": {"list_before": "B2", "hit": false, "p_before": 173114, "p_after": 172431.32358674463, "T1": 173055, "T2": 351233, "B1": 350213, "B2": 513, "ghost_ratio_other_over_own": 682.67641325536067, "evicted_from": "T1"}},
+  "first_hit_divergence": {"request": 1459020, "window": 15, "page": 134641736, "Integer": {"list_before": "B2", "hit": false, "p_before": 166182, "p_after": 166137, "T1": 166621, "T2": 357667, "B1": 354215, "B2": 7723, "ghost_ratio_other_over_own": 45.864948854072253, "evicted_from": "T1"}, "Fractional": {"list_before": "T2", "hit": true, "p_before": 165791.82817288983, "p_after": 165791.82817288983, "T1": 166294, "T2": 357994, "B1": 354542, "B2": 7396, "ghost_ratio_other_over_own": 0, "evicted_from": "none"}}
+}

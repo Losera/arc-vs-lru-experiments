@@ -1,0 +1,82 @@
+{
+  "a_lru_inclusion": {
+    "lru_hits_by_capacity": {
+      "16": 10,
+      "16384": 15586,
+      "262144": 256872,
+      "4096": 4156,
+      "524288": 947330,
+      "64": 74,
+      "65536": 62182
+    },
+    "pairs": 6,
+    "violations": 0
+  },
+  "b_relabel": {
+    "by_capacity": {
+      "4096": {
+        "identical": true,
+        "relabel": "relabel: seed=20261217 requests=3995316 distinct=1309698 changed=1309698",
+        "rows": 160
+      },
+      "524288": {
+        "identical": true,
+        "relabel": "relabel: seed=20261217 requests=3995316 distinct=1309698 changed=1309698",
+        "rows": 160
+      }
+    },
+    "seed": 20261217
+  },
+  "c_prefix": {
+    "all_equal": true,
+    "cases": 24
+  },
+  "d_capacity_monotonicity_observed": {
+    "Fractional": {
+      "hits": {
+        "16": 38,
+        "16384": 46841,
+        "262144": 600600,
+        "4096": 13074,
+        "524288": 1335588,
+        "64": 305,
+        "65536": 178866
+      },
+      "nondecreasing": true
+    },
+    "Integer": {
+      "hits": {
+        "16": 38,
+        "16384": 46841,
+        "262144": 600600,
+        "4096": 13074,
+        "524288": 1326566,
+        "64": 305,
+        "65536": 178861
+      },
+      "nondecreasing": true
+    },
+    "LRU": {
+      "hits": {
+        "16": 10,
+        "16384": 15586,
+        "262144": 256872,
+        "4096": 4156,
+        "524288": 947330,
+        "64": 74,
+        "65536": 62182
+      },
+      "nondecreasing": true
+    }
+  },
+  "reproduces_measured_windows": {
+    "4096": {
+      "identical": true,
+      "rows_compared": 120
+    },
+    "524288": {
+      "identical": true,
+      "rows_compared": 160
+    }
+  }
+}

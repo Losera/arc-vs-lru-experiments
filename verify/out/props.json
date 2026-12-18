@@ -1,0 +1,39 @@
+{
+  "FixedZero": {
+    "b2_hits_with_T1_eq_p": 936006,
+    "first": "",
+    "ghost_hits": 1816632,
+    "requests": 7709063,
+    "violations": 0
+  },
+  "Fractional": {
+    "b2_hits_with_T1_eq_p": 659320,
+    "first": "",
+    "ghost_hits": 1808773,
+    "requests": 7709063,
+    "violations": 0
+  },
+  "Integer": {
+    "b2_hits_with_T1_eq_p": 698962,
+    "first": "",
+    "ghost_hits": 1809955,
+    "requests": 7709063,
+    "violations": 0
+  },
+  "cases": 10000,
+  "generators": {
+    "hotscan": 3404,
+    "phases": 3341,
+    "uniform": 3255
+  },
+  "lockstep": {
+    "cases_with_nonintegral_ratio": 5329,
+    "first": "",
+    "fully_integral_cases": 4671,
+    "of_which_later_diverged": 5228,
+    "requests_compared": 3925018,
+    "violations": 0
+  },
+  "seed": 20261217,
+  "total_violations": 0
+}

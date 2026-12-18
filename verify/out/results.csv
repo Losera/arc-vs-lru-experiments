@@ -1,0 +1,8 @@
+check,status,evidence
+D1,PASS,"commit 7f5efb5930dd; LRU 947,330 vs ours 947,330 at 524288 (7/7 capacities equal); libCacheSim ARC 1,335,588 = Integer+9,022 / Fractional+0 (equals Fractional at 7/7 capacities and 40/40 windows); Belady 2,357,743; printed ratios consistent"
+D2,PASS,"OPT@524288 ours 2,357,743 vs libCacheSim 2,357,743 (7/7 capacities equal); ceiling 2,685,618 (67.22%); OPT 59.01%; Fixed0 1,371,602 <= OPT; bounds hold for 22/22 rows"
+D3,PASS,"7/7 capacities equal (16:10, 64:74, 4096:4,156, 16384:15,586, 65536:62,182, 262144:256,872, 524288:947,330); 0 of 280 per-window counts differ"
+D4,PASS,"(a) 0 inclusion violations over 6 capacity pairs; (b) relabelled CSV identical at 524288 and 4096: True; (c) 24/24 prefix cases equal; (d) observed monotone: LRU yes, Integer yes, Fractional yes; measured windows reproduced: True"
+D5,PASS,"10,000 cases, 23,127,189 checked requests over 3 modes, 0 violations; Integer==Fractional lockstep on 3,925,018 requests (4,671 fully-integral cases; 5,228/5,329 cases diverge after their first non-integral ratio, so the comparison is not vacuous)"
+D6,PASS,"20 mutants: make check kills 19, difftest kills 19, verify/props kills 12; survivors of both: m18_tie_ge_equivalent (equivalent: m18_tie_ge_equivalent)"
+D7,PASS,"net frac-int 9,022 (frac-only 9,714, int-only 692); windows 20-22 7,118, 15-22 8,974; per-window hits match s1-windows: True; ghost counts match: True; first p divergence request 1,422,648 (window 15), first hit divergence 1,459,020 (window 15); observer anomalies 0; compulsory misses 1,309,698"

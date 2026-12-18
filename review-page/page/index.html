@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LRU and ARC review</title>
+<meta name="claude:search" content="A visual verification review of a cache-replacement project comparing LRU and ARC. Step through ARC's four lists request by request, compare hit rates on a real disk trace, and check which claims were verified and by whom. Deep green header with charts, a ledger table and report page thumbnails; an explainer and audit dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1a17);--ink:light-dark(#10201c,#e9f1ee);--mute:light-dark(#53615d,#9db1aa);--line:light-dark(#dfe7e4,#25352f);--soft:light-dark(#f2f7f5,#15241f);
+--hero:#00463c;--lime:#e6f5c8;--coral:#ff6f59;
+--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4.6vw,50px);font-weight:700}
+h2{font-size:clamp(24px,3vw,34px);font-weight:700;margin-bottom:6px}
+h3{font-size:18px;font-weight:600;margin:0 0 6px}
+p{margin:0 0 10px;max-width:68ch}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--mute);margin-bottom:18px}
+.hero{background:var(--hero);color:#fff;--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05}
+.hero .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero p{color:#d5e8e2}
+.risk{background:var(--lime);color:#10201c;border-radius:10px;padding:12px 14px;margin-top:16px;max-width:60ch}
+.risk b{color:#a3271a}
+.figs{display:flex;flex-wrap:wrap;gap:8px 26px;margin:18px 0 0}
+.figs div{display:flex;flex-direction:column}
+.figs strong{font:700 clamp(26px,3vw,34px)/1 "Inter Tight",sans-serif}
+.figs span{font-size:13px;color:#bfd9d1}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:6px max(5vw,16px);overflow-x:auto}
+nav a{flex:none;padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:500;font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--soft)}
+@media(max-width:900px){nav{position:static}}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mute);margin-top:6px}
+svg text{font:12px Inter,sans-serif;fill:currentColor}
+.chart{width:100%;display:block;overflow:visible}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 8px;border-radius:6px;opacity:0;transition:opacity .1s;z-index:9}
+/* stepper */
+.lab{background:var(--soft);border-radius:14px;padding:clamp(14px,2.5vw,24px)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--s1);outline-offset:2px}
+button.pri{background:var(--hero);color:#fff;border-color:var(--hero)}
+input[type=range]{flex:1 1 180px;accent-color:var(--hero);min-height:44px}
+.trace{display:flex;flex-wrap:wrap;gap:3px;margin:4px 0 14px}
+.trace span{width:30px;height:30px;display:grid;place-items:center;border-radius:6px;font-size:13px;background:var(--bg);border:1px solid var(--line);color:var(--mute)}
+.trace span.done{color:var(--ink)}
+.trace span.now{background:var(--hero);color:#fff;border-color:var(--hero)}
+.trace span.div{box-shadow:0 0 0 2px var(--coral)}
+.pol{margin-bottom:14px}
+.pol h3 small{font:400 14px Inter,sans-serif;color:var(--mute);margin-left:6px}
+.lists{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px 8px;padding-bottom:4px}
+.grp{display:flex;flex-direction:column;gap:3px;flex:none}
+.grp b{white-space:nowrap}
+.key{font-size:14px;color:var(--mute);margin:0 0 12px}
+.grp b{font-size:12px;font-weight:600;color:var(--mute)}
+.cells{display:flex;gap:3px;min-height:34px}
+.cell{width:32px;height:32px;display:grid;place-items:center;border-radius:6px;font-size:13px;font-weight:600;flex:none}
+.res{background:var(--c);color:#fff}
+.gh{border:2px dashed var(--c);color:var(--ink)}
+.mid{width:2px;background:var(--ink);margin:16px 4px 0}
+.ev{font-size:15px;margin-top:6px}
+.ev .hit{color:var(--s3);font-weight:600}.ev .miss{color:var(--coral);font-weight:600}
+.pbar{height:8px;background:var(--line);border-radius:4px;position:relative;max-width:260px;margin-top:6px}
+.pbar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--c)}
+.ok{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:light-dark(#dff3ea,#16352b);color:light-dark(#0b5c40,#8fe0be)}
+/* ledger */
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px}
+.st{font-weight:600;white-space:nowrap}
+.st.pass{color:light-dark(#0b7a52,#5fd3a2)}.st.open{color:light-dark(#b2361f,#ff8a76)}.st.note{color:light-dark(#8a6100,#e7b74a)}
+/* gallery */
+.gal{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.gal article{flex:0 0 min(78vw,300px);scroll-snap-align:start}
+.gal img{width:100%;border:1px solid var(--line);border-radius:6px;background:#fff;display:block}
+.gal h3{margin-top:10px}
+.gal p{font-size:15px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chips span{font-size:13px;background:var(--soft);border-radius:99px;padding:2px 8px}
+details{border-bottom:1px solid var(--line);padding:12px 0}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details p{margin-top:8px}
+.foot{font-size:14px;color:var(--mute)}
+.foot a{color:inherit}
+code{font-size:14px;overflow-wrap:anywhere}
+@media(max-width:760px){.hero .grid{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero">
+ <div class="wrap grid">
+  <div>
+   <h1>Unrounded ratios gave ARC <span data-v="gain"></span> more hits. A frozen target did better still.</h1>
+   <p style="margin-top:14px">LRU vs ARC on the S1 disk trace (<span data-v="requests"></span> requests, <span data-v="distinct"></span> pages, <span data-v="cap"></span>-page cache), plus controlled scans and switches. Measured numbers are computed from the CSVs; paper values are citations; ledger counts come from the verification records.</p>
+   <div class="figs">
+    <div><strong data-v="frac_rate" data-f="pct"></strong><span>fractional ARC (paper: <span data-v="paper_arc" data-f="pct"></span>)</span></div>
+    <div><strong data-v="lru_rate" data-f="pct"></strong><span>LRU (paper: <span data-v="paper_lru" data-f="pct"></span>)</span></div>
+    <div><strong data-v="top3_share" data-f="pct1"></strong><span>of the gain in 3 of 40 windows</span></div>
+   </div>
+   <div class="risk"><b>Open:</b> fixed-zero reaches <span data-v="fz_rate" data-f="pct"></span>, above the paper's best fixed result of <span data-v="paper_frc" data-f="pct"></span>. Unexplained. A different-vendor review of today's report edits has not been obtained yet.</div>
+  </div>
+  <figure>
+   <svg class="chart" id="hero" role="img" aria-label="Hit rate at 524,288 pages for four policies, with the paper's published values marked"></svg>
+   <figcaption style="color:#bfd9d1">Hit rate at the published comparison size. Hollow marks: ARC paper, Table VIII.</figcaption>
+  </figure>
+ </div>
+</header>
+<nav><div class="scroll">
+ <a href="#mechanism">Mechanism</a><a href="#controlled">Controlled</a><a href="#s1">Real trace</a><a href="#ledger">Verification</a><a href="#report">Report</a><a href="#questions">Questions</a>
+</div></nav>
+
+<section class="band" id="mechanism"><div class="wrap">
+ <h2>Watch rounding change an eviction</h2>
+ <p class="lead">The project's 19-request fixture, capacity 6. Solid cells hold pages; dashed cells are ghosts (remembered, not stored). A ghost match moves the target p. <span class="ok">Validated: <span data-v="steps"></span> match the real C++</span></p>
+ <div class="lab">
+  <div class="ctl">
+   <button id="prev" aria-label="Previous request">Previous</button>
+   <button id="next" class="pri" aria-label="Next request">Next</button>
+   <input type="range" id="step" min="0" max="19" value="0" aria-label="Request number">
+   <button id="jump">Jump to the divergence</button>
+  </div>
+  <div class="trace" id="trace" aria-label="Request sequence"></div>
+  <p class="key">T1: seen once · T2: seen twice or more · B1, B2: ghosts of pages evicted from T1, T2 · bar: target size p of T1</p>
+  <div id="pols"></div>
+ </div>
+</div></section>
+
+<section class="band" id="controlled" style="background:var(--soft)"><div class="wrap">
+ <h2>Controlled runs: ARC resists scans, LRU wins a permanent switch</h2>
+ <p class="lead">Twelve hot pages, cache of 16, integer ARC. LRU's scan threshold is predicted by the math and held in every ordered and shuffled run; the switch is one run per policy, explained afterwards.</p>
+ <div class="two">
+  <figure><h3>Misses when the hot pages return after a 5-page scan</h3><svg class="chart" id="scan" role="img" aria-label="Misses on return after a five-page scan"></svg>
+   <figcaption>LRU kept <span data-v="scan_lru_kept"></span> of 12 pages, yet an in-order return chains the one gap through all twelve. ARC kept every page and p never moved.</figcaption></figure>
+  <figure><h3>Misses per pass after switching to 12 new pages</h3><svg class="chart" id="shift" role="img" aria-label="Misses per pass after a permanent switch"></svg>
+   <figcaption>ARC's old pages sit in T2 and crowd out the new set on pass 2. Its target adjustment recovers 2 hits; freezing p at zero removes them.</figcaption></figure>
+ </div>
+</div></section>
+
+<section class="band" id="s1"><div class="wrap">
+ <h2>On S1, precision matters at the largest cache, and mostly in three windows</h2>
+ <p class="lead">Integer and fractional ARC tie at <span data-v="tie_caps"></span> of 7 capacities. At the largest, <span data-v="top3"></span> of the <span data-v="gain"></span> extra hits fall in windows 20–22, while integer p lags behind fractional p on the way down.</p>
+ <div class="two">
+  <figure><h3>Hit rate by cache size</h3><svg class="chart" id="sweep" role="img" aria-label="Hit rate by cache size for LRU, integer ARC and fractional ARC"></svg>
+   <figcaption>Cache size on a log axis. Hollow marks: paper values at 524,288 pages. Integer (dashed) and fractional ARC coincide except at 65,536 (5 hits) and 524,288.</figcaption></figure>
+  <figure><h3>Where the gain happens (100,000-request windows)</h3><svg class="chart" id="gain" role="img" aria-label="Fractional minus integer hits per window"></svg>
+   <svg class="chart" id="ptarget" style="margin-top:14px" role="img" aria-label="Target p at the end of each window for both modes"></svg>
+   <figcaption>Top: fractional minus integer hits. Bottom: target p at each window's end. Windows numbered from 1; the highlighted interval was chosen after looking at the data.</figcaption></figure>
+ </div>
+</div></section>
+
+<section class="band" id="ledger" style="background:var(--soft)"><div class="wrap">
+ <h2>What was checked, by whom</h2>
+ <p class="lead">Codex wrote the S1 extension, its data and most report prose; ChatGPT also assisted (per the report's disclosure). Claude re-ran, audited and edited wording today. The student's own share is not recorded here. Rows where an author checks its own work say "self-check".</p>
+ <div class="tbl"><table class="stack"><thead><tr><th>Check</th><th>Ran by</th><th>State</th><th>Evidence</th></tr></thead><tbody id="ledgerRows"></tbody></table></div>
+</div></section>
+
+<section class="band" id="report"><div class="wrap">
+ <h2>The report, page by page</h2>
+ <p class="lead">What each page has to make the reader believe, and the numbers it should cite.</p>
+ <div class="gal" id="gal" tabindex="0" aria-label="Report pages"></div>
+ <div class="ctl" style="margin-top:10px"><button id="gprev">Previous page</button><button id="gnext">Next page</button></div>
+</div></section>
+
+<section class="band" id="questions" style="background:var(--soft)"><div class="wrap">
+ <h2>Explain it without notes</h2>
+ <p class="lead">Answer aloud first, then open.</p>
+ <div id="qs"></div>
+ <h3 style="margin-top:28px">Still open</h3>
+ <div id="open"></div>
+</div></section>
+
+<footer class="band foot"><div class="wrap">
+ <p>Sources: <a href="https://www.usenix.org/legacy/events/fast03/tech/full_papers/megiddo/megiddo.pdf">Megiddo &amp; Modha, ARC, FAST 2003</a> (Fig. 4, §IV.A–B, §V.A, Tables III and VIII) · <a href="https://github.com/moka-rs/cache-trace/tree/ef0a9de8cf0202a1f2fee186a0af497774b0f0a9/arc">S1 trace at the pinned commit</a> (SHA-256 begins <span data-v="sha_ok"></span>).</p>
+ <p>Rebuild: in the project folder, run <code>python3 -I ~/.claude/skills/visual-verify/scripts/claims.py "Visual Review/claims.json" --base . --out "Visual Review/verified.json"</code>, then <code>python3 -I "Visual Review/build.py"</code>. A failing claim stops the build.</p>
+</div></footer>
+<div class="tip" id="tip" role="status"></div>
+<script src="arc.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const css = n => getComputedStyle(document.body).getPropertyValue(n).trim();
+const tip = $('#tip');
+const showTip = (e, t) => { tip.textContent = t; tip.style.opacity = 1; tip.style.left = Math.min(e.clientX + 12, innerWidth - 220) + 'px'; tip.style.top = (e.clientY + 12) + 'px'; };
+const hideTip = () => { tip.style.opacity = 0; };
+const bindTips = svg => svg.querySelectorAll('[data-tip]').forEach(el => {
+  el.addEventListener('pointermove', e => showTip(e, el.dataset.tip)); el.addEventListener('pointerleave', hideTip); });
+
+const n = x => Number(x).toLocaleString('en-US');
+fetch('data.json').then(r => r.json()).then(D => {
+  const V = D.v;
+  V.cap = 524288;
+  V.steps = n(parseInt(V.difftest)) + ' steps';
+  V.fonts = /Arial-BoldMT:yes/.test(V.report_fonts) && /ArialMT:yes/.test(V.report_fonts) ? 'Arial + Arial Bold embedded' : V.report_fonts;
+  const pct = k => Number(V[k]).toFixed(2) + '%';
+  const fmt = (k, f) => f === 'pct' ? Number(V[k]).toFixed(2) + '%' : f === 'pct1' ? Number(V[k]).toFixed(1) + '%' : typeof V[k] === 'number' ? n(V[k]) : String(V[k]);
+  document.querySelectorAll('[data-v]').forEach(el => { el.textContent = fmt(el.dataset.v, el.dataset.f); });
+
+  const S = [['LRU', '--s1', 'LRU'], ['Integer', '--s2', 'Integer ARC'], ['Fractional', '--s3', 'Fractional ARC'], ['Fixed0', '--s4', 'Fixed-zero ARC']];
+  const color = k => `var(${k})`;
+
+  // ---------- hero bars ----------
+  function hero() {
+    const svg = $('#hero'), W = svg.clientWidth || 500, rowH = 46, H = S.length * rowH + 26, L = 118, R = 56;
+    const x = v => L + (W - L - R) * v / 40;
+    const at = D.sweep.filter(r => r.capacity === 524288);
+    const paper = { LRU: V.paper_lru, Fractional: V.paper_arc, Fixed0: V.paper_frc };
+    let s = '';
+    for (let t = 0; t <= 40; t += 10) s += `<line x1="${x(t)}" x2="${x(t)}" y1="0" y2="${H - 22}" stroke="#ffffff" stroke-opacity=".15"/><text x="${x(t)}" y="${H - 6}" text-anchor="middle" fill="#bfd9d1">${t}%</text>`;
+    S.forEach(([k, c, label], i) => {
+      const r = at.find(a => a.policy === k), y = i * rowH + 8;
+      s += `<text x="${L - 10}" y="${y + 19}" text-anchor="end" fill="#fff">${label}</text>`;
+      s += `<rect x="${L}" y="${y + 4}" width="${x(r.rate) - L}" height="22" rx="4" fill="${color(c)}" data-tip="${esc(label)}: ${n(r.hits)} hits, ${r.rate.toFixed(2)}%"/>`;
+      s += `<text x="${x(r.rate) + 6}" y="${y + 19}" fill="#fff" font-weight="600">${r.rate.toFixed(2)}%</text>`;
+      if (paper[k] != null) s += `<line x1="${x(paper[k])}" x2="${x(paper[k])}" y1="${y + 1}" y2="${y + 29}" stroke="#fff" stroke-width="2"/><path d="M${x(paper[k])} ${y + 9} l6 6 -6 6 -6 -6z" fill="var(--hero)" stroke="#fff" stroke-width="1.6" data-tip="${k === 'Fixed0' ? 'Paper Table VIII: best offline fixed-target FRC (not p = 0)' : k === 'LRU' ? 'Paper Table VIII: LRU' : 'Paper Table VIII: ARC'} ${Number(paper[k]).toFixed(2)}%"/>`;
+    });
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px'; svg.innerHTML = s; bindTips(svg);
+  }
+
+  // ---------- small horizontal bars ----------
+  function bars(id, rows, max, unit) {
+    const svg = $(id), W = svg.clientWidth || 400, rowH = 40, H = rows.length * rowH + 4, L = 150, R = 50;
+    const x = v => L + (W - L - R) * v / max;
+    let s = '';
+    rows.forEach((r, i) => {
+      const y = i * rowH + 6;
+      s += `<text x="${L - 10}" y="${y + 17}" text-anchor="end">${esc(r.label)}</text>`;
+      s += `<rect x="${L}" y="${y + 3}" width="${Math.max(2, x(r.v) - L)}" height="20" rx="4" fill="${color(r.c)}" data-tip="${esc(r.label)}: ${r.v} ${unit}"/>`;
+      s += `<text x="${Math.max(L + 2, x(r.v)) + 6}" y="${y + 17}" font-weight="600">${r.v}</text>`;
+    });
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px'; svg.innerHTML = s; bindTips(svg);
+  }
+  function scan() {
+    bars('#scan', [{ label: 'LRU, in order', v: V.scan_lru, c: '--s1' }, { label: 'LRU, shuffled (mean)', v: V.shuf_mean, c: '--s1' }, { label: 'Integer ARC', v: V.scan_arc, c: '--s2' }], 12, 'misses');
+  }
+  function shift() {
+    const svg = $('#shift'), W = svg.clientWidth || 400, pols = [['LRU', '--s1', 'LRU'], ['ARC', '--s2', 'Integer ARC'], ['Fixed0', '--s4', 'ARC, p = 0']];
+    const L = 96, colW = (W - L) / 4, rowH = 44, H = pols.length * rowH + 30;
+    let s = '';
+    for (let k = 0; k < 4; k++) s += `<text x="${L + colW * k + colW / 2}" y="14" text-anchor="middle" fill="${css('--mute')}">pass ${k + 1}</text>`;
+    pols.forEach(([key, c, label], i) => {
+      const y = 24 + i * rowH;
+      s += `<text x="${L - 10}" y="${y + 22}" text-anchor="end">${label}</text>`;
+      D.shift[key].forEach((m, k) => {
+        const w = (colW - 10) * m / 12;
+        s += `<rect x="${L + colW * k + 4}" y="${y + 6}" width="${colW - 10}" height="24" rx="4" fill="none" stroke="${css('--line')}"/>`;
+        if (m) s += `<rect x="${L + colW * k + 4}" y="${y + 6}" width="${w}" height="24" rx="4" fill="${color(c)}" data-tip="${label}, pass ${k + 1}: ${m} of 12 missed"/>`;
+        s += `<text x="${L + colW * k + colW / 2 - 1}" y="${y + 23}" text-anchor="middle" font-weight="600" ${m >= 6 ? 'fill="#fff"' : ''}>${m}</text>`;
+      });
+    });
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px'; svg.innerHTML = s; bindTips(svg);
+  }
+
+  // ---------- capacity sweep ----------
+  function sweep() {
+    const svg = $('#sweep'), W = svg.clientWidth || 500, H = 300, L = 40, R = 122, T = 12, B = 30;
+    const caps = [...new Set(D.sweep.map(r => r.capacity))].sort((a, b) => a - b);
+    const x = c => L + (W - L - R) * (Math.log2(c) - Math.log2(caps[0])) / (Math.log2(caps.at(-1)) - Math.log2(caps[0]));
+    const y = v => T + (H - T - B) * (1 - v / 40);
+    let s = '';
+    for (let t = 0; t <= 40; t += 10) s += `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="${css('--line')}"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end" fill="${css('--mute')}">${t}%</text>`;
+    caps.forEach((c, i) => { if (c !== 262144 && (W > 520 || i % 2 === 0 || i === caps.length - 1)) s += `<text x="${x(c)}" y="${H - 8}" text-anchor="middle" fill="${css('--mute')}">${c >= 1024 ? n(c / 1024) + 'K' : c}</text>`; });
+    const ends = [];
+    [S[0], S[2], S[1], S[3]].forEach(([k, c, label]) => {
+      const pts = D.sweep.filter(r => r.policy === k).sort((a, b) => a.capacity - b.capacity);
+      if (pts.length > 1) s += `<polyline fill="none" stroke="${color(c)}" stroke-width="2" ${k === 'Integer' ? 'stroke-dasharray="6 4"' : ''} points="${pts.map(p => x(p.capacity) + ',' + y(p.rate)).join(' ')}"/>`;
+      pts.forEach(p => s += `<circle cx="${x(p.capacity)}" cy="${y(p.rate)}" r="${pts.length > 1 ? 3.5 : 5}" fill="${color(c)}" stroke="${css('--bg')}" stroke-width="2"/><circle cx="${x(p.capacity)}" cy="${y(p.rate)}" r="12" fill="transparent" data-tip="${esc(label)} at ${n(p.capacity)} pages: ${p.rate.toFixed(2)}% (${n(p.hits)} hits)"/>`);
+      const last = pts.at(-1); ends.push({ y: y(last.rate), label: `${label.replace(' ARC', '')} ${last.rate.toFixed(2)}%`, c });
+    });
+    const px = x(caps.at(-1));
+    [[V.paper_lru, 'LRU'], [V.paper_arc, 'ARC'], [V.paper_frc, 'best offline fixed-target FRC']].forEach(([v, k]) => s += `<path d="M${px} ${y(v) - 7} l7 7 -7 7 -7 -7z" fill="none" stroke="currentColor" stroke-width="1.4" data-tip="Paper Table VIII, ${k}: ${v}%"/>`);
+    ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 15);
+    ends.forEach(e => s += `<text x="${px + 10}" y="${e.y + 4}" font-weight="600">${esc(e.label)}</text><circle cx="${px + 4}" cy="${e.y}" r="0"/>`);
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px'; svg.innerHTML = s; bindTips(svg);
+  }
+
+  // ---------- window gain + target ----------
+  function windows() {
+    const w = D.windows, svg = $('#gain'), W = svg.clientWidth || 500, H = 190, L = 48, R = 12, T = 22, B = 8;
+    const bw = (W - L - R) / w.length, max = Math.max(...w.map(r => r.gain)), min = Math.min(0, ...w.map(r => r.gain));
+    const y = v => T + (H - T - B) * (max - v) / (max - min);
+    let s = `<rect x="${L + 19 * bw}" y="0" width="${3 * bw}" height="${H}" fill="${css('--soft')}"/>`;
+    [0, 1000, 2000].forEach(t => s += `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="${css('--line')}"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end" fill="${css('--mute')}">${n(t)}</text>`);
+    w.forEach((r, i) => {
+      const h = Math.abs(y(r.gain) - y(0)), top = r.gain >= 0 ? y(r.gain) : y(0);
+      if (r.gain) s += `<rect x="${L + i * bw + 1}" y="${top}" width="${Math.max(1, bw - 2)}" height="${Math.max(1.5, h)}" rx="2" fill="${r.gain > 0 ? css('--s3') : css('--s2')}"/>`;
+      s += `<rect x="${L + i * bw}" y="0" width="${bw}" height="${H}" fill="transparent" data-tip="Window ${r.n} (from request ${n(r.start)}): ${r.gain > 0 ? '+' : ''}${n(r.gain)} hits for fractional"/>`;
+    });
+    s += `<text x="${L + 6}" y="${T + 4}" font-weight="600">${n(V.top3)} of ${n(V.gain)} in windows 20–22</text>`;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px'; svg.innerHTML = s; bindTips(svg);
+
+    const sv = $('#ptarget'), H2 = 170, T2 = 14, B2 = 26, pm = Math.max(...w.map(r => Math.max(r.p_int, r.p_frac)));
+    const y2 = v => T2 + (H2 - T2 - B2) * (1 - v / pm);
+    let t = `<rect x="${L + 19 * bw}" y="0" width="${3 * bw}" height="${H2 - B2 + 4}" fill="${css('--soft')}"/>`;
+    [0, 50000, 100000, 150000].filter(v => v <= pm).forEach(v => t += `<line x1="${L}" x2="${W - R}" y1="${y2(v)}" y2="${y2(v)}" stroke="${css('--line')}"/><text x="${L - 6}" y="${y2(v) + 4}" text-anchor="end" fill="${css('--mute')}">${v / 1000}K</text>`);
+    [1, 10, 20, 30, 40].forEach(k => t += `<text x="${L + (k - .5) * bw}" y="${H2 - 6}" text-anchor="middle" fill="${css('--mute')}">${k}</text>`);
+    [['p_int', '--s2', 'integer p'], ['p_frac', '--s3', 'fractional p']].forEach(([k, c, label], j) => {
+      t += `<polyline fill="none" stroke="${color(c)}" stroke-width="2" points="${w.map((r, i) => (L + (i + .5) * bw) + ',' + y2(r[k])).join(' ')}"/>`;
+      t += `<line x1="${L + 8}" x2="${L + 26}" y1="${T2 + 4 + j * 17}" y2="${T2 + 4 + j * 17}" stroke="${color(c)}" stroke-width="3"/><text x="${L + 32}" y="${T2 + 8 + j * 17}" font-weight="600">${label}</text>`;
+    });
+    w.forEach((r, i) => t += `<rect x="${L + i * bw}" y="0" width="${bw}" height="${H2}" fill="transparent" data-tip="Window ${r.n}: integer p ${n(Math.round(r.p_int))}, fractional p ${n(Math.round(r.p_frac))}"/>`);
+    sv.setAttribute('viewBox', `0 0 ${W} ${H2}`); sv.style.height = H2 + 'px'; sv.innerHTML = t; bindTips(sv);
+  }
+
+  // ---------- stepper ----------
+  const runs = { Integer: ARCLab.run(D.trace, D.trace_capacity, 'Integer'), Fractional: ARCLab.run(D.trace, D.trace_capacity, 'Fractional'), LRU: ARCLab.run(D.trace, D.trace_capacity, 'LRU') };
+  const div = runs.Integer.findIndex((e, i) => JSON.stringify(e.lists) !== JSON.stringify(runs.Fractional[i].lists) || e.hit !== runs.Fractional[i].hit);
+  let k = 0;
+  $('#trace').innerHTML = D.trace.map((id, i) => `<span data-i="${i}" title="request ${i + 1}">${id}</span>`).join('');
+  const cells = (ids, cls, c) => ids.map(id => `<span class="cell ${cls}" style="--c:${color(c)}">${id}</span>`).join('');
+  const fmtp = p => Number.isInteger(p) ? String(p) : p.toFixed(2);
+  function describe(e, mode) {
+    if (!e) return 'Empty cache. Press Next.';
+    let s = `Request ${k} (page ${e.id}): <span class="${e.hit ? 'hit' : 'miss'}">${e.hit ? 'hit' : 'miss'}</span>`;
+    if (mode === 'LRU') return s;
+    if (e.part === 'B1' || e.part === 'B2') {
+      const a = e.adjust;
+      s += ` · ghost in ${e.part}`;
+      if (a) s += ` · step = max(1, ${a.other}/${a.own}${mode === 'Integer' ? ' rounded down' : ''}) = ${fmtp(a.step)}, p ${e.part === 'B1' ? 'up' : 'down'}`;
+    }
+    if (e.evict) s += ` · page ${e.evict.page} moves ${e.evict.from} → ${e.evict.to}`;
+    if (e.dropped != null) s += ` · ghost ${e.dropped} forgotten`;
+    return s;
+  }
+  function render() {
+    $('#step').value = k;
+    $('#trace').querySelectorAll('span').forEach((el, i) => { el.className = (i < k - 1 ? 'done' : '') + (i === k - 1 ? ' now' : '') + (i === div ? ' div' : ''); });
+    const c = D.trace_capacity;
+    $('#pols').innerHTML = ['Integer', 'Fractional', 'LRU'].map(mode => {
+      const e = runs[mode][k - 1], hits = runs[mode].slice(0, k).filter(x => x.hit).length;
+      const head = `<h3>${mode === 'LRU' ? 'LRU' : mode + ' ARC'}<small>${hits} hit${hits === 1 ? '' : 's'} so far${mode !== 'LRU' ? ' · p = ' + fmtp(e ? e.p : 0) : ''}</small></h3>`;
+      if (mode === 'LRU') return `<div class="pol">${head}<div class="lists"><div class="grp"><b>cache, most recent first</b><div class="cells">${cells(e ? e.lists.LRU : [], 'res', '--s1')}</div></div></div><div class="ev">${describe(e, mode)}</div></div>`;
+      const L = e ? e.lists : { T1: [], T2: [], B1: [], B2: [] }, col = mode === 'Integer' ? '--s2' : '--s3';
+      return `<div class="pol">${head}<div class="lists">
+        <div class="grp"><b>B1</b><div class="cells">${cells([...L.B1].reverse(), 'gh', col)}</div></div>
+        <div class="grp"><b>T1</b><div class="cells">${cells([...L.T1].reverse(), 'res', col)}</div></div>
+        <div class="mid"></div>
+        <div class="grp"><b>T2</b><div class="cells">${cells(L.T2, 'res', col)}</div></div>
+        <div class="grp"><b>B2</b><div class="cells">${cells(L.B2, 'gh', col)}</div></div></div>
+        <div class="pbar" style="--c:${color(col)}" title="target size of T1"><i style="width:${100 * (e ? e.p : 0) / c}%"></i></div>
+        <div class="ev">${describe(e, mode)}</div></div>`;
+    }).join('');
+  }
+  $('#prev').onclick = () => { k = Math.max(0, k - 1); render(); };
+  $('#next').onclick = () => { k = Math.min(D.trace.length, k + 1); render(); };
+  $('#step').oninput = e => { k = +e.target.value; render(); };
+  $('#jump').onclick = () => { k = div + 1; render(); };
+  $('#step').max = D.trace.length;
+  k = div; render();
+
+  // ---------- ledger ----------
+  const L = [
+    ['Algorithms match same-author vector models', 'Codex; make check re-run by Claude from a clean ZIP', 'pass', '840,000 requests per variant. Sanitizer runs are Codex\'s record only, not re-run'],
+    ['This page\'s stepper equals the real cache.hpp', 'Claude (page author, self-check)', 'pass', `${V.steps}: hit, p and all four lists; planted bugs caught (re-checked by the page audit)`],
+    ['Original experiments unchanged', 'Claude re-run, clean ZIP', 'pass', `${V.controlled_runs} controlled runs byte-identical; ${V.baseline_rows} baseline rows match on non-timing fields`],
+    ['S1 dataset is the pinned file', 'Claude re-run', 'pass', `SHA-256 ${V.sha_ok}…, ${n(V.requests)} requests, ${n(V.distinct)} pages`],
+    ['S1 results reproduce', 'Claude re-run, clean ZIP', 'pass', `${V.window_rows} window rows and 5 figures byte-identical`],
+    ['Hits + misses = requests; windows sum to totals', 'Claude (own script)', 'pass', 'every summary and window row'],
+    ['Report numbers trace to the CSVs or the paper', 'Claude audit', 'pass', '~150 claims across report and notes, 0 mismatches; 840,000 and the machine model unverified'],
+    ['Report format', 'Claude', 'pass', `${V.report_pages} pages, ${V.fonts} (re-checked after rebuild); 12 pt and one column measured before it`],
+    ['Vault links and metadata', 'Claude audit', 'pass', '160 links, 1 broken; fixed, but the fix was not re-resolved'],
+    ['Python cross-check of LRU and fixed-zero', 'Codex — same author as the C++', 'note', 'agrees, but cannot catch a shared misreading of the paper'],
+    ['Report wording fixes made today', 'Claude (author, self-check)', 'note', 'PDFs rebuilt: 6 pages, Arial, measured numbers unchanged; wording not independently reviewed'],
+    ['Different-vendor review of those fixes', 'Codex, then Gemini', 'open', 'Codex attempted twice, not obtained (stdin hang, then quota); Gemini review planned'],
+    ['Fixed-zero above the paper\'s best fixed result', '—', 'open', `${pct('fz_rate')} vs ${pct('paper_frc')}; unexplained`],
+  ];
+  $('#ledgerRows').innerHTML = L.map(([a, b, st, d]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td><td class="st ${st}">${st === 'pass' ? 'Passed' : st === 'open' ? 'Open' : 'Caveat'}</td><td>${esc(d)}</td></tr>`).join('');
+  addEventListener('claude:export', e => e.detail.setRows('#ledgerRows', L.map(([a, b, st, d]) => ({ Check: a, 'Ran by': b, State: st, Evidence: d }))));
+
+  // ---------- report gallery ----------
+  const P = [
+    ['Problem and original results', 'A scan and a switch are the two stories; overall hit rates hide them.', ['Table 1 means', `${V.baseline_rows} baseline runs, 3 seeds`]],
+    ['How LRU and ARC work', 'Integer ARC rounds the paper\'s ratio down; fractional is Fig. 4 as written.', ['Fig. 4', 'T1 T2 B1 B2, p']],
+    ['Scan resistance', 'One eviction becomes twelve misses for LRU in order; ARC loses none.', [`${V.scan_lru} vs ${V.scan_arc} misses`, `shuffled mean ${V.shuf_mean}`]],
+    ['Permanent switch', 'The ranking flips: old pages in T2 cost ARC on pass 2.', [`pass 2: ${V.shift_lru} / ${V.shift_arc} / ${V.shift_fz}`]],
+    ['Real trace, numerical precision', 'Rounding costs hits mainly at the largest cache, concentrated in three windows.', [`+${n(V.gain)} hits`, `${n(V.top3)} in windows 20–22`, `LRU ${pct('lru_rate')} · fractional ARC ${pct('frac_rate')}`]],
+    ['Cost, checks, limits, conclusion', 'Same expected amortized O(1) per request; matching a published rate is not proof of identical state.', [`fixed-zero ${pct('fz_rate')} vs ${pct('paper_frc')} open`, 'AI disclosure']],
+  ];
+  $('#gal').innerHTML = P.map(([h, p, chips], i) => `<article><img src="img/report-${i + 1}.png" alt="Report page ${i + 1}: ${esc(h)}" width="383" height="495"><h3>${i + 1}. ${esc(h)}</h3><p>${esc(p)}</p><div class="chips">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div></article>`).join('');
+  const gal = $('#gal'), step = d => gal.scrollBy({ left: d * (gal.firstElementChild.offsetWidth + 16), behavior: 'smooth' });
+  $('#gprev').onclick = () => step(-1); $('#gnext').onclick = () => step(1);
+  gal.addEventListener('keydown', e => { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
+
+  // ---------- questions ----------
+  const Q = [
+    ['Why keep synthetic experiments when you have a real trace?', 'They isolate one mechanism with a predicted answer (twelve misses, zero misses), so a result can be checked against the math. A real trace mixes everything.'],
+    ['Why 524,288 pages?', 'The paper\'s Table VIII reports S1 results at this size, so our LRU and ARC rates can be compared with published numbers.'],
+    ['Why can fractional ARC beat integer ARC?', 'Rounding the ratio down shrinks every non-integer step above one. On S1, p fell through windows 15–22 and integer p fell more slowly, so its T1 target stayed larger for longer. That coincides with the windows holding most of the gain.'],
+    ['Why can rounding sometimes help instead?', 'At request 18 of the fixture (a B1 ghost match), T1 must be strictly larger than p to give up a page. Integer p is 2 and |T1| is 2, so it evicts from T2; fractional p is 1.5, so it evicts from T1 and misses request 19. Use the divergence button.'],
+    ['Does matching 23.71% and 33.43% prove the code is right?', 'No. Rates rounded to two decimals can match while internal states differ; the fixed-zero gap shows something still differs from the paper.'],
+    ['Does a higher hit rate mean a faster application?', 'Not by itself. ARC does more bookkeeping per request; whether that pays depends on what a miss costs.'],
+  ];
+  $('#qs').innerHTML = Q.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('');
+  const O = [
+    `Fixed-zero ${pct('fz_rate')} vs the paper's best fixed ${pct('paper_frc')}: a different FRC definition, a different warm-up, or a bug both of our implementations share?`,
+    'No different-vendor review of today\'s report edits yet (Codex attempted twice; Gemini planned).',
+    'Timing was measured on one machine; results say nothing about other hardware.',
+  ];
+  $('#open').innerHTML = O.map(o => `<p>• ${esc(o)}</p>`).join('');
+
+  const draw = () => { hero(); scan(); shift(); sweep(); windows(); };
+  draw();
+  const ro = new ResizeObserver(() => draw()); ro.observe(document.body);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+}).catch(e => { document.body.insertAdjacentHTML('afterbegin', `<p style="padding:16px;color:#b2361f">Could not load data.json: ${esc(e.message)}</p>`); });
+}
+</script>
+</body>
+</html>
